@@ -1,0 +1,2033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Swiggy Group Order — Friday Lunch Crew</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --swiggy: #FC8019;
+    --swiggy-dark: #E16A0A;
+    --swiggy-light: #FFF4EC;
+    --ai-purple: #7B61FF;
+    --ai-purple-light: #F0EDFF;
+    --bg: #ECE5DD;
+    --chat-bg: #EFEAE2;
+    --bubble-self: #DCF8C6;
+    --bubble-other: #FFFFFF;
+    --bubble-ai: #F0EDFF;
+    --text: #111B21;
+    --text-muted: #667781;
+    --border: #E9EDEF;
+    --green: #25D366;
+    --red: #EF4444;
+    --amber: #F59E0B;
+  }
+  html, body {
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    color: var(--text);
+    background: #1F2A30;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    height: 100vh;
+    max-width: 1400px;
+    margin: 0 auto;
+    background: var(--chat-bg);
+  }
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .sidebar.open { display: flex; position: fixed; inset: 0; z-index: 100; background: #fff; }
+  }
+
+  /* CHAT COLUMN */
+  .chat {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    background-image:
+      linear-gradient(rgba(239,234,226,0.92), rgba(239,234,226,0.92)),
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><circle cx='20' cy='20' r='1' fill='%23d3cfc4'/></svg>");
+    border-right: 1px solid #d4ccc0;
+  }
+  .chat-header {
+    background: var(--swiggy);
+    color: #fff;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    z-index: 5;
+  }
+  .chat-header .avatar {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: #fff; color: var(--swiggy);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 18px;
+  }
+  .chat-header .info { flex: 1; }
+  .chat-header .title { font-size: 16px; font-weight: 600; }
+  .chat-header .subtitle { font-size: 12px; opacity: 0.9; margin-top: 2px; }
+  .chat-header .actions { display: flex; gap: 12px; }
+  .icon-btn {
+    background: rgba(255,255,255,0.2);
+    border: none; color: #fff;
+    width: 36px; height: 36px; border-radius: 50%;
+    cursor: pointer; font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.32); }
+
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 8% 12px;
+    display: flex; flex-direction: column; gap: 8px;
+    scroll-behavior: smooth;
+  }
+  .messages::-webkit-scrollbar { width: 6px; }
+  .messages::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 3px; }
+
+  .system-msg {
+    align-self: center;
+    background: rgba(255,255,255,0.85);
+    color: var(--text-muted);
+    font-size: 12px;
+    padding: 5px 12px;
+    border-radius: 8px;
+    margin: 8px 0;
+    box-shadow: 0 1px 1px rgba(0,0,0,0.05);
+  }
+
+  .msg-row { display: flex; gap: 8px; max-width: 78%; }
+  .msg-row.self { align-self: flex-end; flex-direction: row-reverse; }
+  .msg-row.ai { max-width: 88%; }
+
+  .msg-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600; color: #fff; font-size: 13px;
+    flex-shrink: 0;
+    margin-top: 16px;
+  }
+  .msg-bubble {
+    background: var(--bubble-other);
+    border-radius: 8px;
+    padding: 6px 9px 8px;
+    box-shadow: 0 1px 0.5px rgba(0,0,0,0.13);
+    position: relative;
+    min-width: 80px;
+  }
+  .msg-row.self .msg-bubble { background: var(--bubble-self); }
+  .msg-row.ai .msg-bubble {
+    background: var(--bubble-ai);
+    border-left: 3px solid var(--ai-purple);
+  }
+  .msg-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .msg-row.self .msg-name { display: none; }
+  .msg-text {
+    font-size: 14.2px;
+    line-height: 1.4;
+    color: var(--text);
+    word-wrap: break-word;
+  }
+  .msg-time {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    text-align: right;
+    margin-top: 2px;
+  }
+  .ai-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--ai-purple);
+    color: #fff;
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 10.5px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    padding: 3px 8px;
+    border-radius: 11px;
+    font-weight: 500;
+    background: #fff;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .chip.cuisine { background: #FFF4EC; border-color: #FCD9B5; color: #B85C0A; }
+  .chip.diet-veg { background: #E8F5E9; border-color: #A5D6A7; color: #2E7D32; }
+  .chip.diet-nonveg { background: #FFEBEE; border-color: #EF9A9A; color: #C62828; }
+  .chip.diet-jain { background: #FFF8E1; border-color: #FFE082; color: #B36300; }
+  .chip.diet-vegan { background: #E3F2FD; border-color: #90CAF9; color: #1565C0; }
+  .chip.diet-egg { background: #FFF3E0; border-color: #FFCC80; color: #E65100; }
+  .chip.diet-nog { background: #F3E5F5; border-color: #CE93D8; color: #6A1B9A; }
+  .chip.budget { background: #E0F2F1; border-color: #80CBC4; color: #00695C; }
+  .chip.mood { background: #FCE4EC; border-color: #F48FB1; color: #AD1457; }
+  .chip.spice { background: #FFEBEE; border-color: #EF9A9A; color: #C62828; }
+  .chip.craving { background: #F5F5F5; border-color: #E0E0E0; color: #424242; font-style: italic; }
+
+  /* RESTAURANT CARD */
+  .restaurant-card {
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+    margin-top: 8px;
+    border: 1px solid var(--border);
+  }
+  .rest-header {
+    display: flex; gap: 10px;
+    padding: 10px;
+    align-items: flex-start;
+  }
+  .rest-img {
+    width: 60px; height: 60px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--swiggy), #FFB070);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; flex-shrink: 0;
+  }
+  .rest-info { flex: 1; min-width: 0; }
+  .rest-name { font-size: 14.5px; font-weight: 600; }
+  .rest-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+  .rest-meta-row { display: flex; gap: 10px; margin-top: 4px; font-size: 11.5px; flex-wrap: wrap; }
+  .rest-meta-item { display: inline-flex; align-items: center; gap: 3px; }
+  .star { color: #fff; background: #1BA672; padding: 1px 5px; border-radius: 3px; font-size: 10.5px; font-weight: 600; }
+
+  .match-section {
+    padding: 8px 10px;
+    border-top: 1px dashed var(--border);
+    background: #FAFAFA;
+  }
+  .match-score {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .match-bar {
+    flex: 1;
+    height: 6px;
+    background: #eee;
+    border-radius: 3px;
+    margin: 0 8px;
+    overflow: hidden;
+  }
+  .match-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #FF6B6B, var(--swiggy), #1BA672);
+    border-radius: 3px;
+    transition: width 0.4s;
+  }
+  .match-score-text { font-size: 12px; font-weight: 600; }
+  .member-matches {
+    display: flex; flex-direction: column; gap: 3px;
+    font-size: 11.5px;
+  }
+  .member-match {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .match-icon {
+    width: 14px; height: 14px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 10px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .match-icon.green { background: var(--green); }
+  .match-icon.amber { background: var(--amber); }
+  .match-icon.red { background: var(--red); }
+  .match-reason { color: var(--text-muted); font-size: 11px; }
+
+  .vote-section {
+    padding: 8px 10px;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .vote-btn {
+    flex: 1;
+    background: var(--swiggy);
+    color: #fff;
+    border: none;
+    padding: 8px;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .vote-btn:hover { background: var(--swiggy-dark); }
+  .vote-btn.voted { background: #1BA672; }
+  .vote-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .vote-count {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 28px;
+  }
+  .vote-avatars { display: flex; }
+  .vote-avatars .msg-avatar {
+    width: 24px; height: 24px; font-size: 11px;
+    margin: 0 -6px 0 0;
+    border: 2px solid #fff;
+  }
+  .vote-num {
+    font-size: 12px; color: var(--text-muted);
+    margin-left: 4px;
+  }
+
+  .menu-toggle {
+    background: var(--swiggy-light);
+    color: var(--swiggy-dark);
+    border: none;
+    padding: 8px;
+    width: 100%;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 13px;
+    border-top: 1px solid var(--border);
+  }
+  .menu-toggle:hover { background: #FFE5CC; }
+
+  .menu-panel {
+    background: #fff;
+    border-top: 1px solid var(--border);
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s;
+  }
+  .menu-panel.open { max-height: 600px; overflow-y: auto; }
+  .menu-section-title {
+    font-size: 12px; font-weight: 700; text-transform: uppercase;
+    color: var(--text-muted); padding: 8px 10px 4px;
+    background: #FAFAFA;
+    position: sticky; top: 0;
+  }
+  .menu-item {
+    display: flex; gap: 8px; padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+  }
+  .veg-mark, .nonveg-mark {
+    width: 14px; height: 14px;
+    border: 1.5px solid;
+    display: inline-flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .veg-mark { border-color: #1BA672; }
+  .veg-mark::after { content: ''; width: 6px; height: 6px; background: #1BA672; border-radius: 50%; }
+  .nonveg-mark { border-color: #C62828; }
+  .nonveg-mark::after { content: ''; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 6px solid #C62828; }
+
+  .menu-item-info { flex: 1; min-width: 0; }
+  .menu-item-name { font-size: 13.5px; font-weight: 500; }
+  .menu-item-desc { font-size: 11.5px; color: var(--text-muted); margin-top: 1px; }
+  .menu-item-price { font-size: 12.5px; font-weight: 600; margin-top: 2px; }
+  .menu-item-tags { display: flex; gap: 3px; margin-top: 3px; flex-wrap: wrap; }
+  .mini-tag {
+    font-size: 9.5px; padding: 1px 5px; border-radius: 8px;
+    background: #f5f5f5; color: #666;
+  }
+  .mini-tag.jain { background: #FFF8E1; color: #B36300; }
+  .mini-tag.vegan { background: #E3F2FD; color: #1565C0; }
+  .mini-tag.spicy { background: #FFEBEE; color: #C62828; }
+
+  .add-btn {
+    background: #fff;
+    border: 1.5px solid var(--swiggy);
+    color: var(--swiggy);
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+    min-width: 64px;
+  }
+  .add-btn:hover { background: var(--swiggy-light); }
+  .qty-control {
+    display: flex; align-items: center;
+    border: 1.5px solid var(--swiggy);
+    border-radius: 6px;
+    background: #fff;
+    overflow: hidden;
+  }
+  .qty-control button {
+    background: transparent;
+    border: none;
+    color: var(--swiggy);
+    font-weight: 700;
+    width: 26px; height: 26px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .qty-control button:hover { background: var(--swiggy-light); }
+  .qty-control .qty { font-size: 12px; font-weight: 600; min-width: 22px; text-align: center; color: var(--swiggy); }
+
+  /* INPUT AREA */
+  .input-area {
+    background: #F0F2F5;
+    padding: 10px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    border-top: 1px solid #d4ccc0;
+  }
+  .input-field {
+    flex: 1;
+    background: #fff;
+    border-radius: 22px;
+    padding: 9px 16px;
+    font-size: 14.5px;
+    border: none;
+    outline: none;
+    color: var(--text);
+  }
+  .send-btn {
+    background: var(--swiggy);
+    color: #fff;
+    border: none;
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s;
+  }
+  .send-btn:hover { background: var(--swiggy-dark); }
+  .quick-btn {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 5px 11px;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .quick-btn:hover { background: var(--swiggy-light); border-color: var(--swiggy); }
+  .quick-row {
+    display: flex; gap: 6px;
+    padding: 8px 10px 4px;
+    overflow-x: auto;
+    background: #F0F2F5;
+    border-top: 1px solid #d4ccc0;
+  }
+  .quick-row::-webkit-scrollbar { display: none; }
+
+  /* SIDEBAR */
+  .sidebar {
+    background: #fff;
+    display: flex; flex-direction: column;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  .sidebar-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    background: #F8F9FA;
+  }
+  .sidebar-title { font-size: 15px; font-weight: 600; }
+  .sidebar-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .sidebar-section {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    letter-spacing: 0.4px;
+  }
+
+  .member-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0;
+  }
+  .member-row .msg-avatar { margin-top: 0; width: 36px; height: 36px; font-size: 14px; }
+  .member-info { flex: 1; min-width: 0; }
+  .member-name { font-size: 13.5px; font-weight: 500; }
+  .member-prefs { font-size: 11px; color: var(--text-muted); margin-top: 1px; line-height: 1.3; }
+  .member-status {
+    font-size: 10.5px; padding: 1px 7px; border-radius: 8px;
+    font-weight: 600;
+  }
+  .member-status.responded { background: #E8F5E9; color: #2E7D32; }
+  .member-status.pending { background: #FFF3E0; color: #E65100; }
+  .nudge-btn {
+    background: transparent;
+    border: 1px solid var(--swiggy);
+    color: var(--swiggy);
+    padding: 2px 8px;
+    border-radius: 8px;
+    font-size: 10.5px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .nudge-btn:hover { background: var(--swiggy-light); }
+
+  .agg-prefs { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
+  .agg-row {
+    display: flex; justify-content: space-between;
+    padding: 4px 0;
+  }
+  .agg-key { color: var(--text-muted); }
+  .agg-val { font-weight: 500; text-align: right; }
+
+  .cart-item {
+    display: flex; gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--border);
+    font-size: 12.5px;
+  }
+  .cart-item:last-child { border-bottom: none; }
+  .cart-item-info { flex: 1; min-width: 0; }
+  .cart-item-name { font-weight: 500; }
+  .cart-item-by { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+  .cart-item-price { font-weight: 600; font-size: 12.5px; }
+  .cart-empty { font-size: 12.5px; color: var(--text-muted); font-style: italic; padding: 12px 0; text-align: center; }
+
+  .cart-total {
+    padding: 12px 16px;
+    background: #F8F9FA;
+    border-top: 2px solid var(--swiggy);
+  }
+  .total-row {
+    display: flex; justify-content: space-between;
+    font-size: 13px; padding: 3px 0;
+  }
+  .total-row.grand {
+    font-size: 15px; font-weight: 700;
+    border-top: 1px solid var(--border);
+    padding-top: 6px; margin-top: 4px;
+  }
+  .place-order-btn {
+    width: 100%;
+    background: var(--swiggy);
+    color: #fff;
+    border: none;
+    padding: 12px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 14.5px;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: background 0.15s;
+  }
+  .place-order-btn:hover { background: var(--swiggy-dark); }
+  .place-order-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+  /* CONFLICT BOX */
+  .conflict-box {
+    background: #FFF8E1;
+    border: 1px solid #FFD54F;
+    border-radius: 8px;
+    padding: 10px;
+    margin-top: 6px;
+    font-size: 12.5px;
+  }
+  .conflict-box-title {
+    font-weight: 700; color: #E65100; margin-bottom: 4px;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  /* ETA */
+  .eta-card {
+    background: linear-gradient(135deg, #FFF4EC, #FFE5D0);
+    border: 1px solid #FCD9B5;
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 6px;
+  }
+  .eta-status { font-size: 12px; color: var(--swiggy-dark); font-weight: 600; }
+  .eta-time { font-size: 22px; font-weight: 700; margin: 2px 0; }
+  .eta-progress {
+    display: flex; gap: 4px;
+    margin-top: 8px;
+  }
+  .eta-step {
+    flex: 1;
+    height: 4px;
+    background: #FCD9B5;
+    border-radius: 2px;
+  }
+  .eta-step.active { background: var(--swiggy); }
+
+  /* COUPON */
+  .coupon-card {
+    background: linear-gradient(135deg, #1BA672, #16A085);
+    color: #fff;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-top: 6px;
+    display: flex; gap: 8px;
+    align-items: center;
+  }
+  .coupon-icon { font-size: 18px; }
+  .coupon-info { flex: 1; }
+  .coupon-code { font-weight: 700; font-size: 13px; }
+  .coupon-desc { font-size: 11.5px; opacity: 0.92; }
+  .coupon-apply {
+    background: rgba(255,255,255,0.25);
+    border: 1px solid rgba(255,255,255,0.4);
+    color: #fff;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .coupon-apply:hover { background: rgba(255,255,255,0.4); }
+  .coupon-apply.applied { background: #fff; color: #1BA672; }
+
+  /* MODAL */
+  .modal-bg {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6);
+    display: none;
+    align-items: center; justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 12px;
+    width: 100%; max-width: 420px;
+    max-height: 86vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+  }
+  .modal-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--swiggy);
+    color: #fff;
+    border-radius: 12px 12px 0 0;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-title { font-weight: 700; font-size: 16px; }
+  .modal-close {
+    background: rgba(255,255,255,0.2);
+    border: none; color: #fff;
+    width: 28px; height: 28px;
+    border-radius: 50%; cursor: pointer;
+    font-size: 16px;
+  }
+  .modal-body { padding: 16px; }
+  .order-line {
+    display: flex; gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .order-line:last-child { border-bottom: none; }
+  .order-line-info { flex: 1; }
+  .order-line-name { font-weight: 500; }
+  .order-line-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 1px; }
+
+  /* TYPING INDICATOR */
+  .typing {
+    display: flex; gap: 3px;
+    padding: 6px 10px;
+  }
+  .typing span {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--text-muted);
+    animation: typing 1.2s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typing {
+    0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+    30% { opacity: 1; transform: translateY(-3px); }
+  }
+
+  /* Mobile sidebar toggle */
+  .mobile-toggle {
+    display: none;
+    background: rgba(255,255,255,0.2);
+    border: none; color: #fff;
+    width: 36px; height: 36px; border-radius: 50%;
+    cursor: pointer;
+  }
+  @media (max-width: 900px) {
+    .mobile-toggle { display: flex; align-items: center; justify-content: center; }
+    .sidebar.open .close-sidebar { display: flex; }
+  }
+  .close-sidebar {
+    display: none;
+    position: absolute; top: 16px; right: 16px;
+    background: var(--swiggy); color: #fff;
+    border: none; width: 32px; height: 32px; border-radius: 50%;
+    cursor: pointer;
+    align-items: center; justify-content: center;
+    z-index: 200;
+  }
+
+  .pulse {
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+
+  .bill-split-row {
+    display: flex; justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--border);
+    align-items: center;
+    gap: 8px;
+  }
+  .bill-split-row:last-child { border-bottom: none; }
+  .bill-name-block { display: flex; align-items: center; gap: 8px; flex: 1; }
+  .bill-items { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+
+  .toast {
+    position: fixed;
+    bottom: 30px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #333; color: #fff;
+    padding: 10px 18px; border-radius: 22px;
+    font-size: 13px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    z-index: 2000;
+    opacity: 0;
+    transition: all 0.3s;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- CHAT COLUMN -->
+  <div class="chat">
+    <div class="chat-header">
+      <button class="mobile-toggle" onclick="toggleSidebar()">☰</button>
+      <div class="avatar">🍱</div>
+      <div class="info">
+        <div class="title">Friday Lunch Crew</div>
+        <div class="subtitle" id="online-status">5 members • Rahul, Priya, Karan, Aisha, You</div>
+      </div>
+      <div class="actions">
+        <button class="icon-btn" onclick="nudgePending()" title="Nudge pending members">🔔</button>
+        <button class="icon-btn" onclick="resetDemo()" title="Reset demo">↻</button>
+      </div>
+    </div>
+
+    <div class="messages" id="messages"></div>
+
+    <div class="quick-row" id="quick-row">
+      <button class="quick-btn" onclick="quickFill('Want biryani 🍚 spicy, around 350')">🍚 Biryani mood</button>
+      <button class="quick-btn" onclick="quickFill('Light healthy lunch, veg, under 250')">🥗 Light & healthy</button>
+      <button class="quick-btn" onclick="quickFill('Chinese, spicy, non-veg, 400 budget')">🥡 Chinese spicy</button>
+      <button class="quick-btn" onclick="quickFill('Comfort food, anything but pizza')">😌 Comfort food</button>
+      <button class="quick-btn" onclick="findRestaurants()" id="find-btn">🔍 Find restaurants</button>
+    </div>
+
+    <div class="input-area">
+      <input type="text" class="input-field" id="msg-input"
+             placeholder="Type your food preferences…"
+             onkeydown="if(event.key==='Enter') submitMessage()">
+      <button class="send-btn" onclick="submitMessage()">➤</button>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <button class="close-sidebar" onclick="toggleSidebar()">✕</button>
+    <div class="sidebar-header">
+      <div class="sidebar-title">Group Status</div>
+      <div class="sidebar-subtitle" id="sidebar-subtitle">Collecting preferences…</div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-label">Members (<span id="responded-count">3</span>/5 responded)</div>
+      <div id="members-list"></div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-label">Aggregated Preferences</div>
+      <div class="agg-prefs" id="agg-prefs"></div>
+    </div>
+
+    <div class="sidebar-section" style="flex: 1;">
+      <div class="section-label">Live Cart</div>
+      <div id="cart-list"></div>
+    </div>
+
+    <div class="cart-total" id="cart-total" style="display:none;">
+      <div class="total-row"><span>Item Total</span><span id="item-total">₹0</span></div>
+      <div class="total-row"><span>Delivery</span><span>₹29</span></div>
+      <div class="total-row" id="discount-row" style="display:none; color:#1BA672;">
+        <span>Coupon discount</span><span id="discount">−₹0</span>
+      </div>
+      <div class="total-row"><span>Taxes & charges</span><span id="taxes">₹0</span></div>
+      <div class="total-row grand"><span>Grand Total</span><span id="grand-total">₹0</span></div>
+      <button class="place-order-btn" id="place-order-btn" onclick="reviewOrder()">Review & Place Order</button>
+    </div>
+  </div>
+</div>
+
+<!-- ORDER REVIEW MODAL -->
+<div class="modal-bg" id="order-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📋 Order Review & Bill Split</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="order-modal-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- MOCK MCP CLIENT ---------- */
+/* Simulates calls to Swiggy MCP servers (mcp.swiggy.com/food).
+   In production these become real `tools/call` invocations. */
+
+const MCP = {
+  async call(server, tool, args) {
+    console.log(`[MCP] ${server} → ${tool}`, args);
+    await new Promise(r => setTimeout(r, 350 + Math.random() * 400));
+    return MCP_TOOLS[tool](args);
+  }
+};
+
+const MCP_TOOLS = {
+  search_restaurants: ({ location, cuisines, diet_preferences, budget_max }) => {
+    return RESTAURANTS.filter(r => {
+      if (cuisines && cuisines.length && !cuisines.some(c =>
+          r.cuisines.map(x=>x.toLowerCase()).includes(c.toLowerCase()))) {
+        // permit fallback if cuisine doesn't match — agent will rank later
+      }
+      return true;
+    }).map(r => ({
+      restaurant_id: r.id,
+      name: r.name,
+      cuisines: r.cuisines,
+      rating: r.rating,
+      eta_minutes: r.eta,
+      avg_cost_for_two: r.cost,
+      veg_only: r.vegOnly,
+      jain_available: r.jainAvailable,
+      vegan_available: r.veganAvailable,
+      address: r.address,
+      image: r.image
+    }));
+  },
+  get_restaurant_menu: ({ restaurant_id }) => {
+    const r = RESTAURANTS.find(x => x.id === restaurant_id);
+    return { restaurant_id, restaurant_name: r.name, menu: r.menu };
+  },
+  fetch_food_coupons: ({ restaurant_id, cart_value }) => {
+    const r = RESTAURANTS.find(x => x.id === restaurant_id);
+    return r.coupons || [];
+  },
+  update_food_cart: ({ user_id, item, quantity }) => {
+    return { success: true, cart_updated_at: Date.now() };
+  },
+  get_food_cart: () => {
+    const items = state.cart.map(i => ({
+      item_id: i.id, name: i.name, price: i.price, quantity: i.qty, added_by: i.addedBy
+    }));
+    const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
+    return { items, subtotal, item_count: items.length };
+  },
+  place_food_order: ({ restaurant_id, items, address, payment_mode }) => {
+    return {
+      order_id: 'SW' + Math.floor(Math.random() * 9e7 + 1e7),
+      status: 'CONFIRMED',
+      estimated_delivery_minutes: 32,
+      tracking_url: 'https://swiggy.com/track/...'
+    };
+  }
+};
+
+/* ---------- MOCK DATA ---------- */
+const MEMBERS = [
+  { id: 'rahul',  name: 'Rahul',  color: '#FF6B6B', initial: 'R' },
+  { id: 'priya',  name: 'Priya',  color: '#4ECDC4', initial: 'P' },
+  { id: 'karan',  name: 'Karan',  color: '#9B59B6', initial: 'K' },
+  { id: 'aisha',  name: 'Aisha',  color: '#F39C12', initial: 'A' },
+  { id: 'you',    name: 'You',    color: '#1BA672', initial: 'Y' }
+];
+
+const RESTAURANTS = [
+  {
+    id: 'r1', name: 'Behrouz Biryani',
+    cuisines: ['Biryani', 'Mughlai', 'Indian'],
+    rating: 4.3, eta: 32, cost: 450, vegOnly: false,
+    jainAvailable: false, veganAvailable: false,
+    address: 'Indiranagar, 1.2 km',
+    image: '🍛',
+    coupons: [
+      { code: 'BEHROUZ60', desc: '60% OFF up to ₹120 above ₹299', discount: 120, minOrder: 299 }
+    ],
+    menu: [
+      { section: 'Royal Biryanis', items: [
+        { id: 'b1', name: 'Murgh Awadhi Biryani', price: 349, veg: false, desc: 'Slow-cooked chicken biryani with saffron rice', tags: ['spicy'] },
+        { id: 'b2', name: 'Subz-e-Kohinoor Biryani', price: 299, veg: true, desc: 'Mixed veg & paneer dum biryani', tags: [] },
+        { id: 'b3', name: 'Gosht Lazeez Biryani', price: 399, veg: false, desc: 'Tender mutton biryani, slow-cooked', tags: ['spicy'] },
+        { id: 'b4', name: 'Paneer Khurchan Biryani', price: 319, veg: true, desc: 'Pan-tossed paneer biryani', tags: [] }
+      ]},
+      { section: 'Sides & Kebabs', items: [
+        { id: 'b5', name: 'Murgh Galouti Kebab', price: 269, veg: false, desc: '4 pcs', tags: ['spicy'] },
+        { id: 'b6', name: 'Hara Bhara Kebab', price: 199, veg: true, desc: '6 pcs spinach kebabs', tags: [] },
+        { id: 'b7', name: 'Boondi Raita', price: 79, veg: true, desc: '', tags: [] }
+      ]}
+    ]
+  },
+  {
+    id: 'r2', name: 'Mainland China',
+    cuisines: ['Chinese', 'Asian'],
+    rating: 4.4, eta: 38, cost: 600, vegOnly: false,
+    jainAvailable: true, veganAvailable: true,
+    address: 'Koramangala, 2.1 km',
+    image: '🥡',
+    coupons: [
+      { code: 'MAINLAND40', desc: '40% OFF up to ₹100 above ₹400', discount: 100, minOrder: 400 }
+    ],
+    menu: [
+      { section: 'Starters', items: [
+        { id: 'm1', name: 'Schezwan Chicken', price: 379, veg: false, desc: 'Spicy szechuan chicken bites', tags: ['spicy'] },
+        { id: 'm2', name: 'Chilli Paneer (Jain)', price: 319, veg: true, desc: 'Without onion-garlic, available on request', tags: ['jain', 'spicy'] },
+        { id: 'm3', name: 'Crispy Honey Lotus', price: 299, veg: true, desc: 'Vegan lotus stem in honey-chilli sauce', tags: ['vegan'] }
+      ]},
+      { section: 'Mains & Noodles', items: [
+        { id: 'm4', name: 'Hakka Noodles (Veg)', price: 249, veg: true, desc: '', tags: [] },
+        { id: 'm5', name: 'Chicken Hakka Noodles', price: 289, veg: false, desc: '', tags: [] },
+        { id: 'm6', name: 'Burnt Garlic Fried Rice', price: 269, veg: true, desc: '', tags: [] },
+        { id: 'm7', name: 'Kung Pao Chicken', price: 389, veg: false, desc: 'Spicy with peanuts', tags: ['spicy'] },
+        { id: 'm8', name: 'Mapo Tofu (Vegan)', price: 329, veg: true, desc: 'Plant-based, spicy szechuan tofu', tags: ['vegan', 'spicy'] }
+      ]}
+    ]
+  },
+  {
+    id: 'r3', name: 'Sangeetha Veg',
+    cuisines: ['South Indian', 'Indian'],
+    rating: 4.5, eta: 28, cost: 280, vegOnly: true,
+    jainAvailable: true, veganAvailable: true,
+    address: 'HSR Layout, 1.8 km',
+    image: '🥘',
+    coupons: [
+      { code: 'SANG30', desc: '30% OFF up to ₹75 above ₹200', discount: 75, minOrder: 200 }
+    ],
+    menu: [
+      { section: 'Tiffin', items: [
+        { id: 's1', name: 'Masala Dosa', price: 149, veg: true, desc: 'Crispy dosa with potato masala', tags: ['jain'] },
+        { id: 's2', name: 'Mini Idli Sambar', price: 129, veg: true, desc: '12 pcs in sambar', tags: ['jain'] },
+        { id: 's3', name: 'Pongal', price: 139, veg: true, desc: 'Ven pongal with chutney', tags: [] }
+      ]},
+      { section: 'Meals & Rice', items: [
+        { id: 's4', name: 'South Indian Thali', price: 219, veg: true, desc: 'Sambar, rasam, curd rice, 2 sabzi', tags: ['jain'] },
+        { id: 's5', name: 'Curd Rice', price: 119, veg: true, desc: '', tags: ['jain'] },
+        { id: 's6', name: 'Lemon Rice', price: 129, veg: true, desc: '', tags: ['jain'] },
+        { id: 's7', name: 'Veg Biryani (Jain)', price: 199, veg: true, desc: 'No onion-garlic version', tags: ['jain'] }
+      ]}
+    ]
+  },
+  {
+    id: 'r4', name: 'Pizza Hut',
+    cuisines: ['Italian', 'Pizza'],
+    rating: 4.0, eta: 35, cost: 500, vegOnly: false,
+    jainAvailable: false, veganAvailable: false,
+    address: 'Forum Mall, 2.4 km',
+    image: '🍕',
+    coupons: [],
+    menu: [
+      { section: 'Pizzas', items: [
+        { id: 'p1', name: 'Veggie Supreme', price: 379, veg: true, desc: 'Loaded with veggies', tags: [] },
+        { id: 'p2', name: 'Chicken Tikka Pizza', price: 449, veg: false, desc: '', tags: [] }
+      ]}
+    ]
+  }
+];
+
+/* ---------- STATE ---------- */
+const state = {
+  preferences: {},   // memberId -> parsedPrefs
+  rawMessages: [],
+  votes: {},          // restaurantId -> Set of memberIds
+  selectedRestaurant: null,
+  cart: [],           // {id, name, price, qty, addedBy, restaurantId}
+  appliedCoupon: null,
+  phase: 'collecting' // collecting -> matching -> voting -> ordering -> placed
+};
+
+/* ---------- PREFERENCE PARSER ---------- */
+function parsePreferences(text) {
+  const lower = text.toLowerCase();
+  const prefs = { cuisines: [], diets: [], moods: [], budget: null, spice: null, cravings: [], avoidances: [] };
+
+  const cuisineMap = {
+    'biryani': 'Biryani', 'indian': 'Indian', 'chinese': 'Chinese',
+    'italian': 'Italian', 'pizza': 'Italian', 'thai': 'Thai',
+    'mexican': 'Mexican', 'continental': 'Continental',
+    'street food': 'Street food', 'south indian': 'South Indian',
+    'dosa': 'South Indian', 'idli': 'South Indian',
+    'chinese.': 'Chinese', 'noodles': 'Chinese'
+  };
+  for (const [k, v] of Object.entries(cuisineMap)) {
+    if (lower.includes(k) && !prefs.cuisines.includes(v)) prefs.cuisines.push(v);
+  }
+
+  if (/\b(jain)\b/.test(lower)) prefs.diets.push('Jain');
+  if (/\b(vegan)\b/.test(lower)) prefs.diets.push('Vegan');
+  if (/no onion[-\s]?garlic|nog/.test(lower)) prefs.diets.push('No onion-garlic');
+  if (/\b(gluten[-\s]?free)\b/.test(lower)) prefs.diets.push('Gluten-free');
+  if (/\b(eggless)\b/.test(lower)) prefs.diets.push('Eggless');
+  if (/\b(non[-\s]?veg|chicken|mutton|fish|prawn)\b/.test(lower) && !prefs.diets.includes('Vegan')) prefs.diets.push('Non-veg');
+  else if (/\b(veg|vegetarian)\b/.test(lower) && !prefs.diets.includes('Non-veg') && !prefs.diets.includes('Vegan')) prefs.diets.push('Veg');
+  if (/\b(egg)\b/.test(lower) && !prefs.diets.includes('Egg')) prefs.diets.push('Egg');
+
+  if (/light|salad|healthy/.test(lower)) prefs.moods.push('Light');
+  if (/heavy|filling/.test(lower)) prefs.moods.push('Heavy');
+  if (/snack/.test(lower)) prefs.moods.push('Snacky');
+  if (/comfort/.test(lower)) prefs.moods.push('Comfort food');
+  if (/healthy/.test(lower)) prefs.moods.push('Healthy');
+  if (/indulgent|cheat/.test(lower)) prefs.moods.push('Indulgent');
+
+  const budgetMatch = lower.match(/(\d{2,4})\s*(?:rs|inr|₹|rupees|bucks|budget|each|pp)?/);
+  const explicitBudget = lower.match(/under\s*(?:₹|rs)?\s*(\d{2,4})/) ||
+                         lower.match(/around\s*(?:₹|rs)?\s*(\d{2,4})/) ||
+                         lower.match(/(?:₹|rs)\s*(\d{2,4})/);
+  if (explicitBudget) {
+    prefs.budget = parseInt(explicitBudget[1]);
+  } else if (budgetMatch && parseInt(budgetMatch[1]) >= 100 && parseInt(budgetMatch[1]) <= 1500) {
+    prefs.budget = parseInt(budgetMatch[1]);
+  }
+
+  if (/\b(mild|not spicy)\b/.test(lower)) prefs.spice = 'Mild';
+  else if (/\b(spicy|hot|chilli)\b/.test(lower)) prefs.spice = 'Spicy';
+  else if (/\b(medium)\b/.test(lower)) prefs.spice = 'Medium';
+
+  // Cravings + avoidances ("anything but X", "not in mood for X")
+  const avoidPatterns = [
+    /(?:anything but|not in (?:the )?mood for|no |avoid |hate )([a-z\s]+?)(?:\.|,|$|today)/g
+  ];
+  for (const re of avoidPatterns) {
+    let m; while ((m = re.exec(lower)) !== null) {
+      const word = m[1].trim().split(/\s+/)[0];
+      if (word && word.length > 2) prefs.avoidances.push(word);
+    }
+  }
+  const wantPatterns = [/(?:want|craving|crave|in (?:the )?mood for)\s+([a-z]+)/g];
+  for (const re of wantPatterns) {
+    let m; while ((m = re.exec(lower)) !== null) {
+      if (m[1] && m[1].length > 2) prefs.cravings.push(m[1]);
+    }
+  }
+
+  return prefs;
+}
+
+/* ---------- MATCHING ALGORITHM ---------- */
+function scoreRestaurantForMember(rest, prefs) {
+  // Returns { score: 0-100, status: 'match'|'partial'|'mismatch', reason: string }
+  let score = 0;
+  let hardFail = null;
+  const reasons = [];
+
+  // Hard filter — Jain
+  if (prefs.diets.includes('Jain') && !rest.jainAvailable) {
+    hardFail = 'No Jain options';
+  }
+  // Hard filter — Vegan
+  if (prefs.diets.includes('Vegan') && !rest.veganAvailable) {
+    hardFail = hardFail || 'No vegan options';
+  }
+  // Hard filter — Veg only
+  if (prefs.diets.includes('Veg') && !prefs.diets.includes('Non-veg')) {
+    if (!rest.vegOnly) {
+      // partial — has veg dishes but not exclusively. Still ok.
+      score += 15;
+    } else {
+      score += 25;
+    }
+  } else if (prefs.diets.includes('Non-veg')) {
+    if (rest.vegOnly) {
+      hardFail = hardFail || 'Non-veg required, this is veg-only';
+    } else {
+      score += 25;
+    }
+  } else {
+    score += 20;
+  }
+
+  if (hardFail) {
+    return { score: 0, status: 'mismatch', reason: hardFail, member: prefs };
+  }
+
+  // Cuisine match (soft)
+  if (prefs.cuisines.length === 0) {
+    score += 25;
+  } else {
+    const overlap = prefs.cuisines.some(c =>
+      rest.cuisines.map(x => x.toLowerCase()).includes(c.toLowerCase())
+    );
+    if (overlap) {
+      const matched = prefs.cuisines.find(c =>
+        rest.cuisines.map(x => x.toLowerCase()).includes(c.toLowerCase())
+      );
+      score += 30; reasons.push(`${matched} ✓`);
+    } else {
+      score += 5; reasons.push(`cuisine mismatch`);
+    }
+  }
+
+  // Avoidances
+  for (const avoid of prefs.avoidances) {
+    if (rest.cuisines.map(c => c.toLowerCase()).includes(avoid)) {
+      hardFail = `wants no ${avoid}`;
+      return { score: 0, status: 'mismatch', reason: hardFail, member: prefs };
+    }
+    if (rest.name.toLowerCase().includes(avoid)) {
+      return { score: 0, status: 'mismatch', reason: `avoided: ${avoid}`, member: prefs };
+    }
+  }
+
+  // Budget
+  if (prefs.budget) {
+    const avgPerHead = rest.cost / 2;
+    if (avgPerHead <= prefs.budget * 1.1) {
+      score += 25; reasons.push('budget ✓');
+    } else if (avgPerHead <= prefs.budget * 1.4) {
+      score += 12; reasons.push('budget tight');
+    } else {
+      score += 0; reasons.push('over budget');
+    }
+  } else {
+    score += 15;
+  }
+
+  // Mood
+  if (prefs.moods.length === 0) score += 10;
+  else {
+    const moodMatch =
+      (prefs.moods.includes('Light') && (rest.cuisines.includes('South Indian') || rest.cuisines.includes('Salad'))) ||
+      (prefs.moods.includes('Heavy') && (rest.cuisines.includes('Biryani') || rest.cuisines.includes('Mughlai'))) ||
+      (prefs.moods.includes('Comfort food') && (rest.cuisines.includes('Indian') || rest.cuisines.includes('South Indian'))) ||
+      (prefs.moods.includes('Healthy') && rest.vegOnly) ||
+      (prefs.moods.includes('Indulgent') && (rest.cuisines.includes('Italian') || rest.cuisines.includes('Mughlai')));
+    score += moodMatch ? 12 : 4;
+  }
+
+  let status = 'partial';
+  if (score >= 75) status = 'match';
+  else if (score < 40) status = 'mismatch';
+
+  return { score, status, reason: reasons.join(', ') || 'baseline match', member: prefs };
+}
+
+function rankRestaurants() {
+  const memberPrefs = Object.entries(state.preferences);
+  return RESTAURANTS.map(rest => {
+    const memberScores = memberPrefs.map(([memberId, prefs]) => ({
+      memberId,
+      ...scoreRestaurantForMember(rest, prefs)
+    }));
+    const matched = memberScores.filter(m => m.status === 'match').length;
+    const partial = memberScores.filter(m => m.status === 'partial').length;
+    const total = matched * 100 + partial * 50;
+    const overall = memberScores.reduce((s, m) => s + m.score, 0) / memberScores.length;
+    return { ...rest, memberScores, matched, partial, total, overall };
+  }).sort((a, b) => b.total - a.total || b.overall - a.overall);
+}
+
+/* ---------- RENDER ---------- */
+function renderMessages() {
+  const c = document.getElementById('messages');
+  c.innerHTML = '';
+  for (const m of state.rawMessages) {
+    c.appendChild(buildMessageElement(m));
+  }
+  c.scrollTop = c.scrollHeight;
+}
+
+function buildMessageElement(m) {
+  if (m.type === 'system') {
+    const d = document.createElement('div');
+    d.className = 'system-msg';
+    d.textContent = m.text;
+    return d;
+  }
+  const row = document.createElement('div');
+  row.className = 'msg-row' + (m.memberId === 'you' ? ' self' : '') + (m.type === 'ai' ? ' ai' : '');
+
+  const member = m.type === 'ai'
+    ? { name: 'Swiggy AI', color: '#7B61FF', initial: '✨' }
+    : MEMBERS.find(x => x.id === m.memberId);
+
+  const avatar = document.createElement('div');
+  avatar.className = 'msg-avatar';
+  avatar.style.background = member.color;
+  avatar.textContent = member.initial;
+  row.appendChild(avatar);
+
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+
+  if (m.type === 'ai') {
+    const tag = document.createElement('div');
+    tag.className = 'ai-tag';
+    tag.innerHTML = '✨ Swiggy AI';
+    bubble.appendChild(tag);
+  } else {
+    const name = document.createElement('div');
+    name.className = 'msg-name';
+    name.style.color = member.color;
+    name.textContent = member.name;
+    bubble.appendChild(name);
+  }
+
+  if (m.text) {
+    const t = document.createElement('div');
+    t.className = 'msg-text';
+    t.textContent = m.text;
+    bubble.appendChild(t);
+  }
+
+  if (m.chips) {
+    const c = document.createElement('div');
+    c.className = 'chips';
+    c.innerHTML = m.chips;
+    bubble.appendChild(c);
+  }
+
+  if (m.html) {
+    const h = document.createElement('div');
+    h.innerHTML = m.html;
+    bubble.appendChild(h);
+  }
+
+  if (m.restaurantId) {
+    bubble.appendChild(buildRestaurantCard(m.restaurantData));
+  }
+
+  if (m.menuRestaurantId) {
+    bubble.appendChild(buildMenuPanel(m.menuRestaurantId));
+  }
+
+  if (m.couponData) {
+    bubble.appendChild(buildCouponCard(m.couponData));
+  }
+
+  if (m.etaData) {
+    bubble.appendChild(buildETACard(m.etaData));
+  }
+
+  if (m.conflictData) {
+    bubble.appendChild(buildConflictBox(m.conflictData));
+  }
+
+  const time = document.createElement('div');
+  time.className = 'msg-time';
+  time.textContent = m.time || formatTime();
+  bubble.appendChild(time);
+
+  row.appendChild(bubble);
+  return row;
+}
+
+function chipsHTMLFor(prefs) {
+  const out = [];
+  for (const c of prefs.cuisines) out.push(`<span class="chip cuisine">🍴 ${c}</span>`);
+  for (const d of prefs.diets) {
+    let cls = 'diet-veg';
+    if (d === 'Non-veg') cls = 'diet-nonveg';
+    else if (d === 'Jain') cls = 'diet-jain';
+    else if (d === 'Vegan') cls = 'diet-vegan';
+    else if (d === 'Egg') cls = 'diet-egg';
+    else if (d === 'No onion-garlic') cls = 'diet-nog';
+    out.push(`<span class="chip ${cls}">🌿 ${d}</span>`);
+  }
+  for (const m of prefs.moods) out.push(`<span class="chip mood">💭 ${m}</span>`);
+  if (prefs.budget) out.push(`<span class="chip budget">💰 ~₹${prefs.budget}</span>`);
+  if (prefs.spice) out.push(`<span class="chip spice">🌶️ ${prefs.spice}</span>`);
+  for (const cr of prefs.cravings) out.push(`<span class="chip craving">"want ${cr}"</span>`);
+  for (const av of prefs.avoidances) out.push(`<span class="chip craving">"no ${av}"</span>`);
+  return out.join('');
+}
+
+function buildRestaurantCard(rd) {
+  const wrap = document.createElement('div');
+  wrap.className = 'restaurant-card';
+  const matched = rd.matched, total = Object.keys(state.preferences).length;
+  const pct = Math.round(rd.overall);
+
+  wrap.innerHTML = `
+    <div class="rest-header">
+      <div class="rest-img">${rd.image}</div>
+      <div class="rest-info">
+        <div class="rest-name">${rd.name}</div>
+        <div class="rest-meta">${rd.cuisines.join(' • ')} • ${rd.address}</div>
+        <div class="rest-meta-row">
+          <span class="rest-meta-item"><span class="star">★ ${rd.rating}</span></span>
+          <span class="rest-meta-item">⏱ ${rd.eta} min</span>
+          <span class="rest-meta-item">₹${rd.cost} for two</span>
+        </div>
+      </div>
+    </div>
+    <div class="match-section">
+      <div class="match-score">
+        <span class="match-score-text">Match Score</span>
+        <div class="match-bar"><div class="match-bar-fill" style="width: ${pct}%"></div></div>
+        <span class="match-score-text">${pct}%</span>
+      </div>
+      <div class="member-matches">
+        ${rd.memberScores.map(ms => {
+          const member = MEMBERS.find(m => m.id === ms.memberId);
+          const cls = ms.status === 'match' ? 'green' : ms.status === 'partial' ? 'amber' : 'red';
+          const icon = ms.status === 'match' ? '✓' : ms.status === 'partial' ? '!' : '✕';
+          return `<div class="member-match">
+            <span class="match-icon ${cls}">${icon}</span>
+            <span><strong>${member.name}</strong> <span class="match-reason">— ${ms.reason}</span></span>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+    <div class="vote-section">
+      <button class="vote-btn ${state.votes[rd.id]?.has('you') ? 'voted' : ''}"
+              onclick="voteForRestaurant('${rd.id}')"
+              ${state.selectedRestaurant ? 'disabled' : ''}>
+        ${state.votes[rd.id]?.has('you') ? '✓ Voted' : 'Vote for this'}
+      </button>
+      <div class="vote-count">
+        <div class="vote-avatars">${
+          [...(state.votes[rd.id] || [])].map(mid => {
+            const m = MEMBERS.find(x => x.id === mid);
+            return `<div class="msg-avatar" style="background:${m.color}">${m.initial}</div>`;
+          }).join('')
+        }</div>
+        <span class="vote-num">${state.votes[rd.id]?.size || 0} ${(state.votes[rd.id]?.size || 0) === 1 ? 'vote' : 'votes'}</span>
+      </div>
+    </div>
+    ${state.selectedRestaurant === rd.id ? `
+      <button class="menu-toggle" onclick="toggleMenu('${rd.id}', this)">
+        📋 View Menu — Pick your dishes
+      </button>
+      <div class="menu-panel" id="menu-${rd.id}"></div>
+    ` : ''}
+  `;
+  return wrap;
+}
+
+function buildMenuPanel(restId) {
+  const r = RESTAURANTS.find(x => x.id === restId);
+  const wrap = document.createElement('div');
+  wrap.className = 'menu-panel open';
+  wrap.style.maxHeight = 'none';
+  wrap.style.borderTop = '1px solid var(--border)';
+  let html = '';
+  for (const sect of r.menu) {
+    html += `<div class="menu-section-title">${sect.section}</div>`;
+    for (const item of sect.items) {
+      const cartItem = state.cart.find(c => c.id === item.id && c.addedBy === 'you');
+      const tags = (item.tags || []).map(t => `<span class="mini-tag ${t}">${t}</span>`).join('');
+      html += `
+        <div class="menu-item">
+          <div class="${item.veg ? 'veg-mark' : 'nonveg-mark'}"></div>
+          <div class="menu-item-info">
+            <div class="menu-item-name">${item.name}</div>
+            ${item.desc ? `<div class="menu-item-desc">${item.desc}</div>` : ''}
+            <div class="menu-item-price">₹${item.price}</div>
+            ${tags ? `<div class="menu-item-tags">${tags}</div>` : ''}
+          </div>
+          ${cartItem
+            ? `<div class="qty-control">
+                 <button onclick="changeQty('${item.id}', -1)">−</button>
+                 <span class="qty">${cartItem.qty}</span>
+                 <button onclick="changeQty('${item.id}', 1)">+</button>
+               </div>`
+            : `<button class="add-btn" onclick="addToCart('${item.id}', '${restId}')">ADD</button>`}
+        </div>`;
+    }
+  }
+  wrap.innerHTML = html;
+  return wrap;
+}
+
+function buildCouponCard(cs) {
+  const wrap = document.createElement('div');
+  if (!cs || cs.length === 0) {
+    wrap.innerHTML = `<div style="padding:8px;font-size:12.5px;color:var(--text-muted);">No applicable coupons right now.</div>`;
+    return wrap;
+  }
+  wrap.innerHTML = cs.map(c => `
+    <div class="coupon-card">
+      <div class="coupon-icon">🎟️</div>
+      <div class="coupon-info">
+        <div class="coupon-code">${c.code}</div>
+        <div class="coupon-desc">${c.desc}</div>
+      </div>
+      <button class="coupon-apply ${state.appliedCoupon?.code === c.code ? 'applied' : ''}" onclick='applyCoupon(${JSON.stringify(c).replace(/'/g, "&#39;")})'>${state.appliedCoupon?.code === c.code ? 'APPLIED' : 'APPLY'}</button>
+    </div>
+  `).join('');
+  return wrap;
+}
+
+function buildETACard(d) {
+  const wrap = document.createElement('div');
+  wrap.className = 'eta-card';
+  wrap.innerHTML = `
+    <div class="eta-status">${d.status}</div>
+    <div class="eta-time">${d.minutes} min</div>
+    <div style="font-size:11.5px;color:var(--text-muted);">Order #${d.orderId}</div>
+    <div class="eta-progress">
+      <div class="eta-step active"></div>
+      <div class="eta-step ${d.step >= 2 ? 'active' : ''}"></div>
+      <div class="eta-step ${d.step >= 3 ? 'active' : ''}"></div>
+      <div class="eta-step ${d.step >= 4 ? 'active' : ''}"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-top:4px;">
+      <span>Confirmed</span><span>Preparing</span><span>Out for delivery</span><span>Delivered</span>
+    </div>
+  `;
+  return wrap;
+}
+
+function buildConflictBox(d) {
+  const wrap = document.createElement('div');
+  wrap.className = 'conflict-box';
+  wrap.innerHTML = `
+    <div class="conflict-box-title">⚠️ Preference conflict detected</div>
+    <div>${d.message}</div>
+    ${d.suggestion ? `<div style="margin-top:6px;color:#1BA672;font-weight:500;">💡 ${d.suggestion}</div>` : ''}
+  `;
+  return wrap;
+}
+
+/* ---------- SIDEBAR ---------- */
+function renderSidebar() {
+  // Members list
+  const ml = document.getElementById('members-list');
+  ml.innerHTML = MEMBERS.map(m => {
+    const p = state.preferences[m.id];
+    const summary = p
+      ? [...(p.cuisines.slice(0,2)), ...(p.diets.slice(0,1)), p.budget ? `~₹${p.budget}` : null]
+        .filter(Boolean).join(' • ') || 'preferences set'
+      : 'No response yet';
+    return `<div class="member-row">
+      <div class="msg-avatar" style="background:${m.color}">${m.initial}</div>
+      <div class="member-info">
+        <div class="member-name">${m.name}${m.id==='you'?' (you)':''}</div>
+        <div class="member-prefs">${summary}</div>
+      </div>
+      ${p
+        ? '<span class="member-status responded">✓</span>'
+        : `<button class="nudge-btn" onclick="nudgeMember('${m.id}')">Nudge</button>`}
+    </div>`;
+  }).join('');
+
+  document.getElementById('responded-count').textContent =
+    Object.keys(state.preferences).length;
+
+  // Aggregated prefs
+  const agg = document.getElementById('agg-prefs');
+  const aggData = aggregate();
+  agg.innerHTML = `
+    <div class="agg-row"><span class="agg-key">Cuisines wanted</span><span class="agg-val">${aggData.cuisines.join(', ') || '—'}</span></div>
+    <div class="agg-row"><span class="agg-key">Diet mix</span><span class="agg-val">${aggData.diets.join(', ') || '—'}</span></div>
+    <div class="agg-row"><span class="agg-key">Avg budget/person</span><span class="agg-val">${aggData.avgBudget ? '₹'+aggData.avgBudget : '—'}</span></div>
+    <div class="agg-row"><span class="agg-key">Spice profile</span><span class="agg-val">${aggData.spice || '—'}</span></div>
+    <div class="agg-row"><span class="agg-key">Hard restrictions</span><span class="agg-val" style="color:var(--red)">${aggData.hardRestrictions.join(', ') || 'none'}</span></div>
+  `;
+
+  // Cart
+  renderCart();
+
+  document.getElementById('sidebar-subtitle').textContent =
+    state.phase === 'collecting' ? 'Collecting preferences…'
+    : state.phase === 'matching'  ? 'AI matching restaurants…'
+    : state.phase === 'voting'    ? 'Voting in progress'
+    : state.phase === 'ordering'  ? 'Building shared cart'
+    : state.phase === 'placed'    ? 'Order placed ✓'
+    : '';
+}
+
+function aggregate() {
+  const cs = new Set(), ds = new Set();
+  let bSum = 0, bCount = 0;
+  const spices = {};
+  const hard = new Set();
+  for (const p of Object.values(state.preferences)) {
+    p.cuisines.forEach(c => cs.add(c));
+    p.diets.forEach(d => ds.add(d));
+    if (['Jain', 'Vegan', 'Gluten-free'].some(x => p.diets.includes(x))) {
+      p.diets.filter(x => ['Jain', 'Vegan', 'Gluten-free'].includes(x)).forEach(x => hard.add(x));
+    }
+    if (p.budget) { bSum += p.budget; bCount++; }
+    if (p.spice) spices[p.spice] = (spices[p.spice] || 0) + 1;
+  }
+  let topSpice = null, topN = 0;
+  for (const [k, v] of Object.entries(spices)) if (v > topN) { topSpice = k; topN = v; }
+  return {
+    cuisines: [...cs],
+    diets: [...ds],
+    avgBudget: bCount ? Math.round(bSum / bCount) : null,
+    spice: topSpice,
+    hardRestrictions: [...hard]
+  };
+}
+
+function renderCart() {
+  const cl = document.getElementById('cart-list');
+  if (state.cart.length === 0) {
+    cl.innerHTML = '<div class="cart-empty">No dishes added yet</div>';
+    document.getElementById('cart-total').style.display = 'none';
+    return;
+  }
+  cl.innerHTML = state.cart.map(it => {
+    const m = MEMBERS.find(x => x.id === it.addedBy);
+    return `<div class="cart-item">
+      <div class="msg-avatar" style="background:${m.color};width:24px;height:24px;font-size:11px;margin:0;">${m.initial}</div>
+      <div class="cart-item-info">
+        <div class="cart-item-name">${it.qty}× ${it.name}</div>
+        <div class="cart-item-by">added by ${m.name}</div>
+      </div>
+      <div class="cart-item-price">₹${it.qty * it.price}</div>
+    </div>`;
+  }).join('');
+
+  const subtotal = state.cart.reduce((s, i) => s + i.qty * i.price, 0);
+  const discount = state.appliedCoupon && subtotal >= state.appliedCoupon.minOrder
+    ? state.appliedCoupon.discount : 0;
+  const taxes = Math.round(subtotal * 0.05);
+  const grand = subtotal - discount + 29 + taxes;
+
+  document.getElementById('item-total').textContent = '₹' + subtotal;
+  document.getElementById('taxes').textContent = '₹' + taxes;
+  document.getElementById('grand-total').textContent = '₹' + grand;
+  if (discount > 0) {
+    document.getElementById('discount-row').style.display = 'flex';
+    document.getElementById('discount').textContent = '−₹' + discount;
+  } else {
+    document.getElementById('discount-row').style.display = 'none';
+  }
+  document.getElementById('cart-total').style.display = 'block';
+}
+
+/* ---------- ACTIONS ---------- */
+function formatTime() {
+  const d = new Date();
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function pushMsg(m) {
+  m.time = m.time || formatTime();
+  state.rawMessages.push(m);
+  renderMessages();
+}
+
+function showTyping() {
+  const c = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = 'msg-row ai';
+  row.id = 'typing-row';
+  row.innerHTML = `
+    <div class="msg-avatar" style="background:#7B61FF;">✨</div>
+    <div class="msg-bubble">
+      <div class="typing"><span></span><span></span><span></span></div>
+    </div>`;
+  c.appendChild(row);
+  c.scrollTop = c.scrollHeight;
+}
+function hideTyping() {
+  const t = document.getElementById('typing-row');
+  if (t) t.remove();
+}
+
+function submitMessage() {
+  const inp = document.getElementById('msg-input');
+  const txt = inp.value.trim();
+  if (!txt) return;
+  inp.value = '';
+  const prefs = parsePreferences(txt);
+  state.preferences['you'] = prefs;
+  pushMsg({
+    type: 'user',
+    memberId: 'you',
+    text: txt,
+    chips: chipsHTMLFor(prefs)
+  });
+  renderSidebar();
+  toast(`Your preferences captured ✓`);
+}
+
+function quickFill(t) {
+  document.getElementById('msg-input').value = t;
+  document.getElementById('msg-input').focus();
+}
+
+async function findRestaurants() {
+  if (Object.keys(state.preferences).length < 2) {
+    toast('Need at least 2 members to have responded');
+    return;
+  }
+  if (state.phase !== 'collecting') return;
+  state.phase = 'matching';
+  renderSidebar();
+
+  pushMsg({ type: 'system', text: 'Swiggy AI is finding restaurants…' });
+  showTyping();
+
+  // Detect conflicts before matching
+  const agg = aggregate();
+  if (agg.hardRestrictions.includes('Jain') && state.preferences && Object.values(state.preferences).some(p => p.diets.includes('Non-veg'))) {
+    setTimeout(() => {
+      hideTyping();
+      pushMsg({
+        type: 'ai',
+        text: "Quick note before I search — there's a small preference conflict in the group:",
+        conflictData: {
+          message: "Karan needs strictly Jain food, while Rahul & Aisha want non-veg. A single restaurant won't satisfy both perfectly.",
+          suggestion: "Mainland China actually has Jain Chilli Paneer (no onion-garlic) AND Schezwan Chicken on the same menu — works for both. Let me find more options like that."
+        }
+      });
+      setTimeout(searchAndPostRestaurants, 800);
+    }, 600);
+    return;
+  }
+
+  setTimeout(searchAndPostRestaurants, 1200);
+}
+
+async function searchAndPostRestaurants() {
+  hideTyping();
+  const agg = aggregate();
+  await MCP.call('food', 'search_restaurants', {
+    location: 'Indiranagar, Bangalore',
+    cuisines: agg.cuisines,
+    diet_preferences: agg.diets,
+    budget_max: agg.avgBudget ? agg.avgBudget * 2 : 1000
+  });
+
+  pushMsg({
+    type: 'ai',
+    text: `Searched ${RESTAURANTS.length} restaurants near Indiranagar. Ranked by how many of you each one works for:`
+  });
+
+  const ranked = rankRestaurants();
+  const top3 = ranked.slice(0, 3);
+
+  for (let i = 0; i < top3.length; i++) {
+    const r = top3[i];
+    setTimeout(() => {
+      pushMsg({
+        type: 'ai',
+        text: i === 0 ? '🏆 Top pick' : (i === 1 ? '🥈 Second option' : '🥉 Third option'),
+        restaurantId: r.id,
+        restaurantData: r
+      });
+    }, i * 350);
+  }
+
+  setTimeout(() => {
+    pushMsg({
+      type: 'ai',
+      text: '👆 Tap "Vote for this" on your preferred option. Once 3 of you vote, I\'ll lock the restaurant and pull up the menu.'
+    });
+    state.phase = 'voting';
+    renderSidebar();
+
+    // Simulate other members voting after a short delay
+    setTimeout(simulateGroupVoting, 4000);
+  }, top3.length * 350 + 200);
+}
+
+function voteForRestaurant(rid) {
+  if (state.selectedRestaurant) return;
+  if (!state.votes[rid]) state.votes[rid] = new Set();
+  // toggle: remove from any other restaurant
+  for (const k of Object.keys(state.votes)) {
+    if (k !== rid) state.votes[k].delete('you');
+  }
+  if (state.votes[rid].has('you')) state.votes[rid].delete('you');
+  else state.votes[rid].add('you');
+  renderMessages();
+  checkVotingComplete();
+}
+
+function simulateGroupVoting() {
+  if (state.selectedRestaurant) return;
+  const ranked = rankRestaurants();
+  const top = ranked[0];
+  const second = ranked[1];
+
+  // Other members vote based on their match score
+  const voteSchedule = [
+    { member: 'rahul', restId: top.id, delay: 0 },
+    { member: 'priya', restId: top.id, delay: 1500 },
+    { member: 'aisha', restId: second.id, delay: 3000 },
+    { member: 'karan', restId: top.id, delay: 4500 }
+  ];
+
+  for (const v of voteSchedule) {
+    setTimeout(() => {
+      if (state.selectedRestaurant) return;
+      if (!state.votes[v.restId]) state.votes[v.restId] = new Set();
+      state.votes[v.restId].add(v.member);
+      renderMessages();
+      const m = MEMBERS.find(x => x.id === v.member);
+      const r = RESTAURANTS.find(x => x.id === v.restId);
+      toast(`${m.name} voted for ${r.name}`);
+      checkVotingComplete();
+    }, v.delay);
+  }
+}
+
+async function checkVotingComplete() {
+  let topRest = null, topVotes = 0;
+  for (const [rid, voters] of Object.entries(state.votes)) {
+    if (voters.size > topVotes) { topVotes = voters.size; topRest = rid; }
+  }
+  if (topVotes >= 3 && !state.selectedRestaurant) {
+    state.selectedRestaurant = topRest;
+    state.phase = 'ordering';
+    renderSidebar();
+    const r = RESTAURANTS.find(x => x.id === topRest);
+    pushMsg({ type: 'system', text: `🎉 ${r.name} wins with ${topVotes} votes!` });
+    showTyping();
+    setTimeout(async () => {
+      hideTyping();
+      const coupons = await MCP.call('food', 'fetch_food_coupons', {
+        restaurant_id: topRest, cart_value: 0
+      });
+      pushMsg({
+        type: 'ai',
+        text: `Locked in ${r.name}. Here's an active coupon I found:`,
+        couponData: coupons
+      });
+      setTimeout(() => {
+        pushMsg({
+          type: 'ai',
+          text: `Pulled up the menu — everyone, pick your dishes below. The cart on the right will update live as people add items.`
+        });
+        renderMessages();
+      }, 600);
+      // re-render so menu panel appears in the matched restaurant card
+      renderMessages();
+
+      // Simulate other members adding dishes after a beat
+      setTimeout(simulateGroupAddingDishes, 3000);
+    }, 700);
+  }
+}
+
+function simulateGroupAddingDishes() {
+  const r = RESTAURANTS.find(x => x.id === state.selectedRestaurant);
+  if (!r) return;
+  const allItems = r.menu.flatMap(s => s.items);
+
+  // Each member's smart dish picks based on their preferences
+  const memberPicks = {
+    'rahul': r.id === 'r1' ? ['b1', 'b5'] : r.id === 'r2' ? ['m1', 'm5'] : r.id === 'r3' ? ['s4'] : ['p2'],
+    'priya': r.id === 'r1' ? ['b2'] : r.id === 'r2' ? ['m4', 'm6'] : r.id === 'r3' ? ['s2', 's5'] : ['p1'],
+    'karan': r.id === 'r1' ? ['b2'] : r.id === 'r2' ? ['m2'] : r.id === 'r3' ? ['s4', 's7'] : [],
+    'aisha': r.id === 'r1' ? ['b3', 'b7'] : r.id === 'r2' ? ['m7', 'm8'] : r.id === 'r3' ? ['s1'] : ['p2']
+  };
+
+  const schedule = [];
+  let delay = 0;
+  for (const [memberId, picks] of Object.entries(memberPicks)) {
+    for (const itemId of picks) {
+      schedule.push({ memberId, itemId, delay });
+      delay += 1100 + Math.random() * 600;
+    }
+  }
+
+  for (const ev of schedule) {
+    setTimeout(async () => {
+      const item = allItems.find(i => i.id === ev.itemId);
+      if (!item) return;
+      const member = MEMBERS.find(m => m.id === ev.memberId);
+      // Check if already in cart
+      const existing = state.cart.find(c => c.id === item.id && c.addedBy === ev.memberId);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        state.cart.push({
+          id: item.id, name: item.name, price: item.price,
+          qty: 1, addedBy: ev.memberId, restaurantId: state.selectedRestaurant
+        });
+      }
+      await MCP.call('food', 'update_food_cart', {
+        user_id: ev.memberId, item: item.id, quantity: 1
+      });
+      renderCart();
+      renderMessages();
+      toast(`${member.name} added ${item.name}`);
+    }, ev.delay);
+  }
+}
+
+function addToCart(itemId, restId) {
+  const r = RESTAURANTS.find(x => x.id === restId);
+  const item = r.menu.flatMap(s => s.items).find(i => i.id === itemId);
+  state.cart.push({
+    id: item.id, name: item.name, price: item.price,
+    qty: 1, addedBy: 'you', restaurantId: restId
+  });
+  MCP.call('food', 'update_food_cart', {
+    user_id: 'you', item: itemId, quantity: 1
+  });
+  renderCart();
+  renderMessages();
+  toast(`Added ${item.name} to cart`);
+}
+
+function changeQty(itemId, delta) {
+  const ci = state.cart.find(c => c.id === itemId && c.addedBy === 'you');
+  if (!ci) return;
+  ci.qty += delta;
+  if (ci.qty <= 0) {
+    state.cart = state.cart.filter(c => !(c.id === itemId && c.addedBy === 'you'));
+  }
+  MCP.call('food', 'update_food_cart', { user_id: 'you', item: itemId, quantity: ci.qty });
+  renderCart();
+  renderMessages();
+}
+
+function toggleMenu(rid, btn) {
+  // Re-render to show menu panel inline
+  renderMessages();
+}
+
+function applyCoupon(c) {
+  state.appliedCoupon = state.appliedCoupon?.code === c.code ? null : c;
+  renderCart();
+  renderMessages();
+  toast(state.appliedCoupon ? `Applied ${c.code} 🎉` : 'Coupon removed');
+}
+
+function nudgeMember(mid) {
+  const m = MEMBERS.find(x => x.id === mid);
+  toast(`Nudge sent to ${m.name} 🔔`);
+  pushMsg({
+    type: 'system',
+    text: `🔔 ${m.name} was nudged for their preferences`
+  });
+}
+
+function nudgePending() {
+  const pending = MEMBERS.filter(m => !state.preferences[m.id]);
+  if (pending.length === 0) {
+    toast('Everyone has responded ✓');
+    return;
+  }
+  toast(`Nudging ${pending.length} pending member(s) 🔔`);
+  pushMsg({
+    type: 'system',
+    text: `🔔 Nudge sent to ${pending.map(m => m.name).join(', ')}`
+  });
+}
+
+function reviewOrder() {
+  const r = RESTAURANTS.find(x => x.id === state.selectedRestaurant);
+  const subtotal = state.cart.reduce((s, i) => s + i.qty * i.price, 0);
+  const discount = state.appliedCoupon && subtotal >= state.appliedCoupon.minOrder
+    ? state.appliedCoupon.discount : 0;
+  const taxes = Math.round(subtotal * 0.05);
+  const delivery = 29;
+  const grand = subtotal - discount + delivery + taxes;
+
+  // Bill split per member
+  const splits = {};
+  for (const it of state.cart) {
+    if (!splits[it.addedBy]) splits[it.addedBy] = { items: [], subtotal: 0 };
+    splits[it.addedBy].items.push(it);
+    splits[it.addedBy].subtotal += it.qty * it.price;
+  }
+  const sharedPerHead = Math.round((delivery + taxes - discount) / Object.keys(splits).length);
+
+  let html = `
+    <div style="margin-bottom:14px;">
+      <div style="font-size:14px;font-weight:600;">${r.name}</div>
+      <div style="font-size:12px;color:var(--text-muted);">${r.address} • ETA ~${r.eta} min</div>
+    </div>
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Bill split (${Object.keys(splits).length} people)</div>
+  `;
+
+  for (const [mid, data] of Object.entries(splits)) {
+    const m = MEMBERS.find(x => x.id === mid);
+    const total = data.subtotal + sharedPerHead;
+    html += `
+      <div class="bill-split-row">
+        <div class="bill-name-block">
+          <div class="msg-avatar" style="background:${m.color};width:28px;height:28px;font-size:12px;margin:0;">${m.initial}</div>
+          <div>
+            <div style="font-weight:500;">${m.name}</div>
+            <div class="bill-items">${data.items.map(i => i.name).join(', ')}</div>
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-weight:600;">₹${total}</div>
+          <div style="font-size:10px;color:var(--text-muted);">incl. ₹${sharedPerHead} shared</div>
+        </div>
+      </div>`;
+  }
+
+  html += `
+    <div style="border-top:2px solid var(--border);margin-top:12px;padding-top:10px;">
+      <div class="total-row"><span>Item Total</span><span>₹${subtotal}</span></div>
+      <div class="total-row"><span>Delivery</span><span>₹${delivery}</span></div>
+      ${discount > 0 ? `<div class="total-row" style="color:#1BA672;"><span>Coupon (${state.appliedCoupon.code})</span><span>−₹${discount}</span></div>` : ''}
+      <div class="total-row"><span>Taxes & charges</span><span>₹${taxes}</span></div>
+      <div class="total-row grand"><span>Grand Total</span><span>₹${grand}</span></div>
+    </div>
+    <button class="place-order-btn pulse" onclick="placeFinalOrder()">🍱 Place Order Now</button>
+    <div style="font-size:11px;color:var(--text-muted);text-align:center;margin-top:8px;">
+      Sent via mcp.swiggy.com/food → place_food_order
+    </div>
+  `;
+
+  document.getElementById('order-modal-body').innerHTML = html;
+  document.getElementById('order-modal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('order-modal').classList.remove('show');
+}
+
+async function placeFinalOrder() {
+  closeModal();
+  showTyping();
+
+  const r = RESTAURANTS.find(x => x.id === state.selectedRestaurant);
+  const result = await MCP.call('food', 'place_food_order', {
+    restaurant_id: state.selectedRestaurant,
+    items: state.cart.map(i => ({ item_id: i.id, qty: i.qty, added_by: i.addedBy })),
+    address: '301, Indiranagar, Bangalore',
+    payment_mode: 'split_upi'
+  });
+
+  hideTyping();
+  state.phase = 'placed';
+  pushMsg({
+    type: 'ai',
+    text: `🎉 Order placed via Swiggy! Order ID: ${result.order_id}`,
+    etaData: {
+      orderId: result.order_id,
+      status: 'Confirmed — Restaurant accepted',
+      minutes: result.estimated_delivery_minutes,
+      step: 1
+    }
+  });
+
+  // Simulate ETA progress
+  let step = 1;
+  const stepNames = ['Confirmed', 'Preparing your food', 'Out for delivery', 'Delivered'];
+  const interval = setInterval(() => {
+    step++;
+    if (step > 4) { clearInterval(interval); return; }
+    const minutesLeft = Math.max(2, result.estimated_delivery_minutes - step * 8);
+    pushMsg({
+      type: 'ai',
+      text: `Update: ${stepNames[step-1]}`,
+      etaData: { orderId: result.order_id, status: stepNames[step-1], minutes: minutesLeft, step }
+    });
+  }, 7000);
+
+  document.getElementById('place-order-btn').textContent = '✓ Order Placed';
+  document.getElementById('place-order-btn').disabled = true;
+  renderSidebar();
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+function resetDemo() {
+  if (!confirm('Reset the demo back to start?')) return;
+  state.preferences = {};
+  state.rawMessages = [];
+  state.votes = {};
+  state.selectedRestaurant = null;
+  state.cart = [];
+  state.appliedCoupon = null;
+  state.phase = 'collecting';
+  bootstrap();
+}
+
+/* ---------- BOOTSTRAP ---------- */
+function bootstrap() {
+  // Pre-populate group with messages
+  const T0 = '12:42 PM';
+  pushMsg({ type: 'system', text: 'Logesh started "Friday Lunch Crew" group order • 5 members' });
+
+  setTimeout(() => {
+    const rahulText = "Yaaar I'm starving, want biryani 🍚 spicy please, around 350 budget";
+    const p = parsePreferences(rahulText);
+    state.preferences['rahul'] = p;
+    pushMsg({ type: 'user', memberId: 'rahul', text: rahulText, chips: chipsHTMLFor(p), time: '12:43 PM' });
+    renderSidebar();
+  }, 400);
+
+  setTimeout(() => {
+    const priyaText = "Anything but pizza today, want something light, veg, under 250";
+    const p = parsePreferences(priyaText);
+    state.preferences['priya'] = p;
+    pushMsg({ type: 'user', memberId: 'priya', text: priyaText, chips: chipsHTMLFor(p), time: '12:44 PM' });
+    renderSidebar();
+  }, 800);
+
+  setTimeout(() => {
+    const karanText = "Strict Jain food only please 🙏 prefer Indian, around 300";
+    const p = parsePreferences(karanText);
+    state.preferences['karan'] = p;
+    pushMsg({ type: 'user', memberId: 'karan', text: karanText, chips: chipsHTMLFor(p), time: '12:45 PM' });
+    renderSidebar();
+  }, 1200);
+
+  setTimeout(() => {
+    const aishaText = "Spicy Chinese for me! Non-veg, budget 400+ I'm hungry";
+    const p = parsePreferences(aishaText);
+    state.preferences['aisha'] = p;
+    pushMsg({ type: 'user', memberId: 'aisha', text: aishaText, chips: chipsHTMLFor(p), time: '12:46 PM' });
+    renderSidebar();
+  }, 1600);
+
+  setTimeout(() => {
+    pushMsg({
+      type: 'ai',
+      text: "I've parsed everyone's preferences. Logesh, share yours when you're ready — or hit \"Find restaurants\" and I'll work with what we have.",
+      time: '12:47 PM'
+    });
+    renderSidebar();
+  }, 2100);
+}
+
+bootstrap();
+</script>
+</body>
+</html>
